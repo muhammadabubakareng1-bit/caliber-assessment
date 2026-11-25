@@ -1,0 +1,17 @@
+{
+  "key": {
+    "system": "trace-sys",
+    "input": "trace-in",
+    "model": "test/trace-model"
+  },
+  "data": {
+    "ok": true
+  },
+  "usage": {
+    "model": "test/trace-model",
+    "inputTokens": 11,
+    "outputTokens": 7,
+    "costUsd": 0.0042,
+    "latencyMs": 123
+  }
+}
