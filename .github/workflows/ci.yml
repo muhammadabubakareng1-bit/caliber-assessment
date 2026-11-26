@@ -1,0 +1,62 @@
+# CI: typecheck, unit tests, eval in REPLAY mode (keyless, deterministic).
+#
+# - Needs Postgres + pgvector (service below) and network access on first run
+#   to download the local embedding model Xenova/bge-small-en-v1.5 from the
+#   Hugging Face Hub (cached afterwards).
+# - No secrets: OPENROUTER_API_KEY is intentionally absent; live/record eval
+#   scripts are never run here.
+# - LINT DEFERRED: there is no lint step. Next 16 removed `next lint`, and
+#   eslint-config-next depends on typescript-eslint, which does not yet
+#   support TypeScript 7 (this repo uses ^7.0.2) and crashes at load time.
+#   Add a `lint` script + step once typescript-eslint supports TS >= 7.1.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgres://caliber:caliber@localhost:5432/caliber
+      LLM_MODE: replay
+      # Read by lib/retrieval/embed.ts (sets transformers.js env.cacheDir).
+      HF_CACHE_DIR: ${{ github.workspace }}/.hf-cache
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: caliber
+          POSTGRES_PASSWORD: caliber
+          POSTGRES_DB: caliber
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U caliber -d caliber"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.hf-cache
+          key: hf-bge-small-en-v1.5-v1
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+      - name: Migrate database
+        run: pnpm db:migrate
+      - name: Unit tests
+        run: pnpm vitest run
+      - name: Eval (replay)
+        run: pnpm eval

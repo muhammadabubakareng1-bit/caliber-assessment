@@ -1,0 +1,49 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://caliber:caliber@db:5432/caliber
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      EXTRACTION_MODEL: ${EXTRACTION_MODEL:-openai/gpt-4o-mini}
+      CHAT_MODEL: ${CHAT_MODEL:-openai/gpt-4o}
+      # Model is baked into the image at /models; the volume is a backstop cache.
+      HF_CACHE_DIR: /models
+    volumes:
+      - caliber_models:/models
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    # One-shot: applies the schema, then exits. Uses the builder stage, which has devDeps (tsx).
+    build:
+      context: .
+      target: builder
+    command: ["pnpm", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://caliber:caliber@db:5432/caliber
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: caliber
+      POSTGRES_PASSWORD: caliber
+      POSTGRES_DB: caliber
+    ports:
+      - "5436:5432"
+    volumes:
+      - caliber_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caliber -d caliber"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caliber_pgdata:
+  caliber_models:
