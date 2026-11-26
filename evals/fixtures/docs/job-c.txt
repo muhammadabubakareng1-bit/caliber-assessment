@@ -1,0 +1,8 @@
+Platform Engineer at Adversary Inc
+
+Must have:
+- Experience with Docker
+- Experience with Go
+- Experience with Rust
+- Experience with Linux
+- Experience with PostgreSQL

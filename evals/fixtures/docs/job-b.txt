@@ -1,0 +1,10 @@
+ML Platform Engineer at Quanta Labs
+
+Must have:
+- Python for machine learning
+- Hands-on PyTorch or TensorFlow
+- Experience with Kubernetes
+- Experience deploying models on AWS
+
+Nice to have:
+- PhD in a quantitative field

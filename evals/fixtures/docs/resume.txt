@@ -1,0 +1,16 @@
+Jordan Rivera
+Senior Frontend Engineer
+
+Skills
+React, TypeScript, Node.js, PostgreSQL, Terraform, AWS
+
+Experience
+Senior Frontend Engineer, Brightpath Logistics, 2021-2025
+Built React dashboards for logistics clients using TypeScript
+Managed AWS infrastructure with Terraform
+Led a team of five engineers
+Software Engineer, Northwind Labs, 2018-2021
+Developed REST APIs in Node.js backed by PostgreSQL
+
+Education
+BSc Computer Science, University of Leeds
