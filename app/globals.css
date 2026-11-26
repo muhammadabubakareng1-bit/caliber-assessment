@@ -1,0 +1,192 @@
+/* Caliber: bold editorial identity (Soft White / Jet Black / Flame Orange).
+   Source of truth for the palette; lib/ui/tokens.ts mirrors these
+   (enforced by test/ui/tokens.test.ts). */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --panel: #ffffff;
+  --border: #e5e5e5;
+  --fg: #0a0a0a;
+  --fg-muted: #595959;
+  --accent: #fe5101;
+  --met: #15803d;
+  --partial: #b45309;
+  --missing: #dc2626;
+
+  --hairline: 1px;
+  --radius: 8px;
+  --space: 8px;
+  --shadow: 0 1px 2px rgba(10, 10, 10, 0.05), 0 2px 8px rgba(10, 10, 10, 0.04);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0a0a0a;
+  --panel: #141414;
+  --border: #262626;
+  --fg: #fafafa;
+  --fg-muted: #a3a3a3;
+  --accent: #fe5101;
+  --met: #4ade80;
+  --partial: #fbbf24;
+  --missing: #f87171;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 22px; line-height: 1.2; font-weight: 600; }
+h3 { font-size: 17px; line-height: 1.3; font-weight: 600; }
+
+button, input, textarea, select { font-family: inherit; }
+a { color: var(--accent); }
+
+/* Modular type scale */
+.t-display { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.t-h2 { font-size: 22px; line-height: 1.2; font-weight: 600; }
+.t-h3 { font-size: 17px; line-height: 1.3; font-weight: 600; }
+.t-body { font-size: 16px; line-height: 1.55; font-weight: 400; }
+.t-sm { font-size: 14px; line-height: 1.5; font-weight: 400; }
+.t-caption { font-size: 12.5px; line-height: 1.4; font-weight: 500; color: var(--fg-muted); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* Utility layer */
+.mono { font-family: var(--font-mono); }
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.panel {
+  background: var(--panel);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+.panel-lg { padding: 24px; }
+.hairline-b { border-bottom: var(--hairline) solid var(--border); }
+.dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor;
+}
+.verdict-met { color: var(--met); }
+.verdict-partial { color: var(--partial); }
+.verdict-missing { color: var(--missing); }
+
+/* Filled Flame-Orange primary action. */
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px; line-height: 1.2;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-primary:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px; line-height: 1.2;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Inputs: text and file. */
+.input {
+  width: 100%;
+  padding: 12px;
+  font-size: 14px; line-height: 1.4;
+  color: var(--fg);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+input[type="file"].input::file-selector-button {
+  margin-right: 12px; padding: 8px 12px;
+  font: inherit; font-weight: 600; color: var(--fg);
+  background: transparent; border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer;
+}
+input[type="file"].input::file-selector-button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Segmented toggle (ViewToggle). */
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.seg button {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  padding: 8px 16px; font-size: 14px; font-weight: 600; font-family: var(--font-sans);
+  color: var(--fg-muted);
+}
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Chips: small mono data tags. */
+.chip { font-family: var(--font-mono); font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--fg); }
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* Evidence card: verdict-colored highlight that sweeps in left-to-right. */
+.ev-card { animation: evFade 320ms ease both; }
+@keyframes evFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ev-mark {
+  background: linear-gradient(var(--ev-tint), var(--ev-tint)) left center / 0 100% no-repeat;
+  animation: evSweep 500ms ease 120ms forwards;
+  border-bottom: 2px solid var(--ev-line);
+  color: var(--fg); font-weight: 600; padding: 1px 2px; border-radius: 2px;
+  transition: filter 150ms ease;
+}
+.ev-mark:hover { filter: brightness(0.96); }
+@keyframes evSweep { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+.ev-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--canvas); }
+
+/* Respect reduced motion: disable non-essential motion globally. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* !important: the row button uses inline `all: unset`, which would otherwise win. */
+.overview-row:hover { background: color-mix(in srgb, var(--accent) 7%, transparent) !important; }
+.overview-row:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px !important; }
+
+.constellation-node:focus-visible circle:first-child { stroke: var(--accent); stroke-width: 1.5; }
+.constellation-node:hover text:first-of-type { fill: var(--accent); }
