@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" font-family="Inter, system-ui, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111111"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="620" fill="#ffffff"/>
+  <text x="40" y="40" font-size="22" font-weight="700" fill="#0a0a0a" letter-spacing="-0.5">Caliber architecture</text>
+  <text x="40" y="62" font-size="13" fill="#595959">Structured extraction and reasoned matching, not naive chunk-and-embed. Vectors are used only for retrieval.</text>
+
+  <!-- Browser -->
+  <rect x="300" y="84" width="400" height="60" rx="8" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5"/>
+  <text x="500" y="110" text-anchor="middle" font-size="15" font-weight="600" fill="#0a0a0a">Browser</text>
+  <text x="500" y="130" text-anchor="middle" font-size="12" fill="#595959">Next.js App Router, React, Motion</text>
+
+  <!-- arrows browser <-> api -->
+  <line x1="470" y1="144" x2="470" y2="176" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="455" y="164" text-anchor="end" font-size="11" fill="#595959">upload</text>
+  <line x1="530" y1="176" x2="530" y2="144" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="545" y="164" font-size="11" fill="#595959">stream (SSE)</text>
+
+  <!-- API container -->
+  <rect x="40" y="178" width="920" height="300" rx="10" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5"/>
+  <text x="60" y="205" font-size="14" font-weight="700" fill="#0a0a0a">Next.js API routes</text>
+  <text x="175" y="205" font-size="12" fill="#595959">Node runtime, session-scoped by anonymous cookie</text>
+
+  <!-- Ingest lane -->
+  <text x="60" y="236" font-size="12" font-weight="600" fill="#0a0a0a">Ingest pipeline</text>
+  <text x="166" y="236" font-size="11" fill="#595959">POST /api/ingest</text>
+
+  <!-- ingest chips -->
+  <g font-size="12" fill="#0a0a0a">
+    <rect x="60"  y="246" width="118" height="40" rx="6" fill="#fafafa" stroke="#e5e5e5"/>
+    <text x="119" y="266" text-anchor="middle">Parse</text><text x="119" y="280" text-anchor="middle" font-size="9.5" fill="#595959">pdfjs</text>
+    <rect x="202" y="246" width="118" height="40" rx="6" fill="#fafafa" stroke="#e5e5e5"/>
+    <text x="261" y="266" text-anchor="middle">Sanitise</text><text x="261" y="280" text-anchor="middle" font-size="9.5" fill="#595959">strip injection</text>
+    <rect x="344" y="246" width="118" height="40" rx="6" fill="#fff4ee" stroke="#fe5101"/>
+    <text x="403" y="266" text-anchor="middle">Extract</text><text x="403" y="280" text-anchor="middle" font-size="9.5" fill="#fe5101">LLM</text>
+    <rect x="486" y="246" width="118" height="40" rx="6" fill="#fff4ee" stroke="#fe5101"/>
+    <text x="545" y="266" text-anchor="middle">Match</text><text x="545" y="280" text-anchor="middle" font-size="9.5" fill="#fe5101">LLM</text>
+    <rect x="628" y="246" width="118" height="40" rx="6" fill="#fafafa" stroke="#e5e5e5"/>
+    <text x="687" y="266" text-anchor="middle">Summarise</text><text x="687" y="280" text-anchor="middle" font-size="9.5" fill="#595959">fit band</text>
+    <rect x="770" y="246" width="130" height="40" rx="6" fill="#fafafa" stroke="#e5e5e5"/>
+    <text x="835" y="266" text-anchor="middle">Embed</text><text x="835" y="280" text-anchor="middle" font-size="9.5" fill="#595959">local, for retrieval</text>
+  </g>
+  <g stroke="#111111" stroke-width="1.2" marker-end="url(#arrow)">
+    <line x1="178" y1="266" x2="200" y2="266"/>
+    <line x1="320" y1="266" x2="342" y2="266"/>
+    <line x1="462" y1="266" x2="484" y2="266"/>
+    <line x1="604" y1="266" x2="626" y2="266"/>
+    <line x1="746" y1="266" x2="768" y2="266"/>
+  </g>
+
+  <!-- Chat lane -->
+  <text x="60" y="330" font-size="12" font-weight="600" fill="#0a0a0a">Chat</text>
+  <text x="104" y="330" font-size="11" fill="#595959">POST /api/chat</text>
+  <g font-size="12" fill="#0a0a0a">
+    <rect x="60"  y="340" width="150" height="40" rx="6" fill="#fafafa" stroke="#e5e5e5"/>
+    <text x="135" y="360" text-anchor="middle">Retrieve</text><text x="135" y="374" text-anchor="middle" font-size="9.5" fill="#595959">pgvector + structured</text>
+    <rect x="234" y="340" width="150" height="40" rx="6" fill="#fff4ee" stroke="#fe5101"/>
+    <text x="309" y="360" text-anchor="middle">Gate</text><text x="309" y="374" text-anchor="middle" font-size="9.5" fill="#fe5101">scope + support, LLM</text>
+    <rect x="408" y="340" width="150" height="40" rx="6" fill="#fff4ee" stroke="#fe5101"/>
+    <text x="483" y="360" text-anchor="middle">Answer</text><text x="483" y="374" text-anchor="middle" font-size="9.5" fill="#fe5101">grounded + cited, LLM</text>
+  </g>
+  <g stroke="#111111" stroke-width="1.2" marker-end="url(#arrow)">
+    <line x1="210" y1="360" x2="232" y2="360"/>
+    <line x1="384" y1="360" x2="406" y2="360"/>
+  </g>
+
+  <!-- guardrail + obs notes -->
+  <text x="60" y="416" font-size="11" fill="#595959">Guardrail: uploaded text is untrusted data, isolated at every LLM boundary. Evidence spans come from extracted items, never model offsets.</text>
+  <text x="60" y="436" font-size="11" fill="#595959">Observability: every LLM call records model, tokens, cost and latency to traces (GET /api/traces).</text>
+  <text x="60" y="456" font-size="11" fill="#595959">LLM calls run through a record and replay seam, so tests and CI are deterministic and keyless.</text>
+
+  <!-- arrows API -> services -->
+  <g stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)">
+    <line x1="195" y1="478" x2="195" y2="516"/>
+    <line x1="500" y1="478" x2="500" y2="516"/>
+    <line x1="805" y1="478" x2="805" y2="516"/>
+  </g>
+
+  <!-- services -->
+  <rect x="60" y="518" width="270" height="64" rx="8" fill="#fe5101" stroke="#fe5101"/>
+  <text x="195" y="544" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">OpenRouter</text>
+  <text x="195" y="564" text-anchor="middle" font-size="11" fill="#ffffff">extraction, matching, chat (model by env)</text>
+
+  <rect x="365" y="518" width="270" height="64" rx="8" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5"/>
+  <text x="500" y="544" text-anchor="middle" font-size="14" font-weight="700" fill="#0a0a0a">Local embeddings</text>
+  <text x="500" y="564" text-anchor="middle" font-size="11" fill="#595959">bge-small-en-v1.5, 384-dim, in-process</text>
+
+  <rect x="670" y="518" width="270" height="64" rx="8" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.5"/>
+  <text x="805" y="542" text-anchor="middle" font-size="14" font-weight="700" fill="#0a0a0a">Postgres + pgvector</text>
+  <text x="805" y="561" text-anchor="middle" font-size="10.5" fill="#595959">documents, profiles, requirements, matches,</text>
+  <text x="805" y="574" text-anchor="middle" font-size="10.5" fill="#595959">job_summaries, embeddings, traces</text>
+</svg>
