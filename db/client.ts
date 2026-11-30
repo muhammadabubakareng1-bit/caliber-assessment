@@ -17,8 +17,3 @@ export const pool: Pool =
 if (!config.isProduction) globalForPool.pgPool = pool;
 
 export const db = drizzle(pool, { schema });
-
-export async function createSession(): Promise<string> {
-  const [row] = await db.insert(schema.sessions).values({}).returning({ id: schema.sessions.id });
-  return row.id;
-}

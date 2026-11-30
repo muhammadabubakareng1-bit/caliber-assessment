@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
-import { db, createSession, pool } from "@/db/client";
+import { db, pool } from "@/db/client";
+import { createSession } from "@/lib/db/repositories/sessions";
 import {
   documents, embeddings, jobSummaries, matches, profiles, requirements, sessions,
 } from "@/db/schema";

@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { db } from "@/db/client";
-import { traces } from "@/db/schema";
+import { insertTrace } from "@/lib/db/repositories/traces";
 import type { Usage } from "@/lib/llm/client";
 
 export type TraceContext = { sessionId: string; kind: string };
@@ -15,7 +14,7 @@ export const getTraceContext = () => als.getStore();
 export type TraceInput = Usage & { kind: string; prompt: string; retrieved?: unknown };
 
 export async function recordTrace(sessionId: string, t: TraceInput): Promise<void> {
-  await db.insert(traces).values({
+  await insertTrace({
     sessionId,
     kind: t.kind,
     model: t.model,

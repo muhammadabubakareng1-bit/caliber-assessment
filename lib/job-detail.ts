@@ -1,8 +1,7 @@
-import { and, asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { documents, matches, requirements } from "@/db/schema";
 import { MISSING_RATIONALE } from "@/lib/match/match";
 import type { Verdict } from "@/lib/match/schema";
+import { getLatestResumeText, getJobTitleInSession } from "@/lib/db/repositories/documents";
+import { getMatchWithRequirement, listJobMatchRows } from "@/lib/db/repositories/matches";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,46 +19,32 @@ export type EvidenceData = {
 /** Per-requirement rows for one job; null when the job isn't in this session. */
 export async function getJobDetail(sessionId: string, jobId: string): Promise<JobDetail | null> {
   if (!UUID.test(sessionId) || !UUID.test(jobId)) return null;
-  const [job] = await db.select({ id: documents.id, title: documents.filename }).from(documents)
-    .where(and(eq(documents.id, jobId), eq(documents.sessionId, sessionId), eq(documents.kind, "job")));
+  const job = await getJobTitleInSession(sessionId, jobId);
   if (!job) return null;
-  const rows = await db
-    .select({
-      matchId: matches.id, requirementId: matches.requirementId, label: requirements.text,
-      verdict: matches.verdict, category: requirements.category,
-    })
-    .from(matches)
-    .innerJoin(requirements, eq(requirements.id, matches.requirementId))
-    .where(eq(matches.jobDocumentId, jobId))
-    .orderBy(asc(requirements.category), asc(requirements.text));
+  const rows = await listJobMatchRows(jobId);
   return { jobId: job.id, title: job.title, rows };
 }
 
 /** Exact evidence for one match; null when it isn't in this session. */
 export async function getEvidence(sessionId: string, matchId: string): Promise<EvidenceData | null> {
   if (!UUID.test(sessionId) || !UUID.test(matchId)) return null;
-  const [m] = await db.select().from(matches).where(eq(matches.id, matchId));
-  if (!m) return null;
-  const [job] = await db.select().from(documents)
-    .where(and(eq(documents.id, m.jobDocumentId), eq(documents.sessionId, sessionId), eq(documents.kind, "job")));
-  if (!job) return null;
-  const [req] = await db.select().from(requirements).where(eq(requirements.id, m.requirementId));
-  const rs = m.evidenceRequirementSpan ?? req?.sourceSpan ?? null;
+  const found = await getMatchWithRequirement(sessionId, matchId);
+  if (!found) return null;
+  const m = found.match;
+  const rs = m.evidenceRequirementSpan ?? found.requirementSpan;
   if (!rs) return null;
   let profileText: string | null = null;
   let profileSpan: [number, number] | null = null;
   if (m.verdict !== "missing" && m.evidenceProfileSpan) {
-    const [resume] = await db.select().from(documents)
-      .where(and(eq(documents.sessionId, sessionId), eq(documents.kind, "resume")))
-      .orderBy(desc(documents.createdAt)).limit(1);
-    if (resume) {
-      profileText = resume.sanitisedText;
+    const resumeText = await getLatestResumeText(sessionId);
+    if (resumeText !== null) {
+      profileText = resumeText;
       profileSpan = [m.evidenceProfileSpan.start, m.evidenceProfileSpan.end];
     }
   }
   return {
     profileText, profileSpan,
-    requirementText: job.sanitisedText, requirementSpan: [rs.start, rs.end],
+    requirementText: found.jobText, requirementSpan: [rs.start, rs.end],
     verdict: m.verdict, rationale: m.rationale || (m.verdict === "missing" ? MISSING_RATIONALE : ""),
   };
 }
