@@ -58,7 +58,7 @@ export async function* runIngest(
 
   // ---- resume: validate fully before touching existing data ----
   yield { stage: "parse", progress: 0 };
-  const parsedResume = await parseDocument(resume.buffer, resume.mime).catch(() => ({ error: "unreadable" as const }));
+  const parsedResume = await parseDocument(resume.buffer, resume.mime, resume.name).catch(() => ({ error: "unreadable" as const }));
   if ("error" in parsedResume) return yield fatal(`Resume ${resume.name} is unreadable.`);
   const { clean: resumeClean } = sanitise(parsedResume.text);
   yield { stage: "extract-profile", progress: pct() };
@@ -100,7 +100,7 @@ export async function* runIngest(
         continue;
       }
       yield { stage: "parse", progress: pct() };
-      const parsed = await parseDocument(job.buffer, job.mime);
+      const parsed = await parseDocument(job.buffer, job.mime, job.name);
       if ("error" in parsed) {
         done++;
         yield { stage: "error", error: `Job ${job.name} is unreadable; skipped.`, progress: pct() };

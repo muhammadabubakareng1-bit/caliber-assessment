@@ -3,16 +3,12 @@
 import { useRef, useState } from "react";
 import { FileText, Upload as UploadIcon } from "lucide-react";
 import { Dissection, type DissectionEvent } from "./Dissection";
+import { isAcceptableUpload } from "@/lib/ingest/accept";
 import { tokens } from "@/lib/ui/tokens";
 
-const OK_EXT = /\.(pdf|txt|md|text)$/i;
-const OK_MIME = new Set(["application/pdf", "text/plain", "text/markdown", "text/x-markdown"]);
-const GENERIC_MIME = new Set(["", "application/octet-stream"]);
-
-/** Extension must always be acceptable; a present, specific MIME must be too. */
+/** Shared with the backend (lib/ingest/accept.ts) so both sides agree. */
 export function isAcceptable(f: File): boolean {
-  if (!OK_EXT.test(f.name)) return false;
-  return GENERIC_MIME.has(f.type) || OK_MIME.has(f.type);
+  return isAcceptableUpload({ name: f.name, mime: f.type });
 }
 
 /** Parse an SSE byte stream into JSON events (handles chunk-split frames, CRLF, trailing frame). */
