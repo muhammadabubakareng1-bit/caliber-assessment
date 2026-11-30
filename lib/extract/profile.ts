@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { generateStructured } from "@/lib/llm/client";
 import { createLocator, UNTRUSTED_NOTE, wrapDocument } from "./spans";
 import {
@@ -6,8 +7,7 @@ import {
   type Profile,
 } from "./schemas";
 
-export const extractionModel = () =>
-  process.env.EXTRACTION_MODEL || "openai/gpt-4o-mini";
+export const extractionModel = () => config.extractionModel;
 
 export const PROFILE_SYSTEM = `You extract a structured profile from a resume.
 ${UNTRUSTED_NOTE}

@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { generateStructured } from "@/lib/llm/client";
 import { UNTRUSTED_NOTE } from "@/lib/extract/spans";
 import type { Profile, Requirement } from "@/lib/extract/schemas";
@@ -5,8 +6,7 @@ import { matchModelSchema, type Match } from "./schema";
 
 export type { Match } from "./schema";
 
-export const matchModel = () =>
-  process.env.MATCH_MODEL || process.env.EXTRACTION_MODEL || "openai/gpt-4o-mini";
+export const matchModel = () => config.matchModel;
 
 export const MATCH_SYSTEM = `You judge whether a candidate meets each job requirement, using ONLY the numbered profile items provided.
 ${UNTRUSTED_NOTE}

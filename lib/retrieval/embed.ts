@@ -1,7 +1,8 @@
+import { config } from "@/lib/config";
 import { env, pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 
 // transformers.js reads no cache env var itself; let CI pin a fixed, cacheable dir.
-if (process.env.HF_CACHE_DIR) env.cacheDir = process.env.HF_CACHE_DIR;
+if (config.hfCacheDir) env.cacheDir = config.hfCacheDir;
 
 export const EMBED_MODEL = "Xenova/bge-small-en-v1.5";
 export const EMBED_DIM = 384;

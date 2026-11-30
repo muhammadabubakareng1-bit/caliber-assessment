@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { streamText, type LanguageModel } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { eq, inArray } from "drizzle-orm";
@@ -40,8 +41,7 @@ export const UNSUPPORTED_MESSAGE =
 
 const TOP_K = 6;
 
-export const chatModel = () =>
-  process.env.CHAT_MODEL || process.env.MATCH_MODEL || "openai/gpt-4o-mini";
+export const chatModel = () => config.chatModel;
 
 export const classifySchema = z.object({
   inScope: z.boolean(),
@@ -161,7 +161,7 @@ export async function answer(
 
   let model = deps.streamModel;
   if (!model) {
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = config.openrouterApiKey;
     if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
     model = createOpenRouter({ apiKey }).chat(chatModel());
   }

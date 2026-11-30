@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -26,8 +27,8 @@ export type IngestFile = { name: string; mime: string; buffer: Buffer };
 export type IngestFiles = { resume: IngestFile; jobs: IngestFile[] };
 
 /** Documented caps (bound LLM cost and memory). */
-export const MAX_JOBS = 10;
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_JOBS = config.maxJobs;
+export const MAX_FILE_BYTES = config.maxFileBytes;
 
 const fatal = (error: string): IngestEvent => ({ stage: "error", error, fatal: true });
 

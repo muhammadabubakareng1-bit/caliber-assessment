@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { runMigrations } from "@/db/migrate";
@@ -22,6 +22,7 @@ beforeAll(async () => {
   // point the app's db client at the scratch database
   process.env.DATABASE_URL = url.toString();
   delete (globalThis as { pgPool?: Pool }).pgPool;
+  vi.resetModules(); // config parses DATABASE_URL once at import; re-evaluate it for the scratch db
   jd = await import("@/lib/job-detail");
 
   const d = drizzle(pool);

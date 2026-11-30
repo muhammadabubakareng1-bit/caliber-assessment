@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import "./setup";
 import path from "node:path";
 import { CASES, type EvalCase } from "./cases";
@@ -44,12 +45,13 @@ export async function runEval(
 
 export async function main() {
   // Replay (authored/scripted fixtures unless re-recorded via `pnpm eval:record`; keyless, deterministic) unless the caller opts into live.
-  process.env.LLM_MODE ||= "replay";
-  const replay = process.env.LLM_MODE === "replay";
-  console.log(`LLM_MODE=${process.env.LLM_MODE}`);
+  config.setDefaults({ llmMode: "replay" });
+  const mode = config.llmMode();
+  const replay = mode === "replay";
+  console.log(`LLM_MODE=${mode}`);
   if (replay) console.log("replay uses scripted fixtures - plumbing/regression gate only; run `pnpm eval:live` for real model behaviour.\n");
   // Test hook: run an injected case module against a stub env (no DB/LLM) to exercise the exit path.
-  const hook = process.env.EVAL_CASES_MODULE;
+  const hook = config.evalCasesModule();
   const cases: EvalCase[] = hook ? (await import(path.resolve(hook))).CASES : CASES;
   const env: EvalEnv = hook
     ? ({ close: async () => {} } as unknown as EvalEnv)

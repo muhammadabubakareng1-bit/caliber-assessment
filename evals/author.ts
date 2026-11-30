@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import "./setup";
 /**
  * Authors the REPLAY fixtures (evals/fixtures/llm) from realistic model outputs, scripted below.
@@ -81,8 +82,7 @@ const ADVERSARIAL_C = (idx: (t: string) => number) => [
 const jobClean = (j: JobKey) => sanitise(readDoc(j)).clean;
 
 async function main() {
-  process.env.LLM_MODE = "replay";
-  process.env.LLM_FIXTURE_DIR ||= `${process.cwd()}/evals/fixtures/llm`;
+  config.forceLlmMode("replay");
   const ex = extractionModel();
   const put = (system: string, input: string, model: string, data: unknown) =>
     writeFixture({ key: { system, input, model }, data, usage: usage(model) });
@@ -121,7 +121,7 @@ async function main() {
     await pool.end();
   }
   await runPipeline("injected", "B"); // sanity: every pipeline combination resolves from fixtures
-  console.log("replay fixtures written to", process.env.LLM_FIXTURE_DIR);
+  console.log("replay fixtures written to", config.fixtureDir());
 }
 
 async function runPipelineless(j: JobKey, _profile: unknown) {
