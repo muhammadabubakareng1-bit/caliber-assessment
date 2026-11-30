@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, describe, expect, test } from "vitest";
-import { db, createSession, pool } from "@/db/client";
+import { db, pool } from "@/db/client";
+import { createSession } from "@/lib/db/repositories/sessions";
 import { documents, sessions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { indexSpans } from "@/lib/retrieval/store";

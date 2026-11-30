@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { config, type LlmMode } from "@/lib/config";
 import type { Usage } from "./client";
 
 /**
@@ -12,30 +13,14 @@ import type { Usage } from "./client";
  *
  * Fixtures hold the validated `data` plus the `usage` of the recorded call.
  */
-export type LlmMode = "live" | "replay";
-
 export type FixtureKey = { system: string; input: string; model: string };
 export type Fixture = { key: FixtureKey; data: unknown; usage: Usage };
 
-export function llmMode(): LlmMode {
-  const m = process.env.LLM_MODE;
-  if (m === "live") return "live";
-  if (m === "replay") return "replay";
-  if (m === undefined || m === "") {
-    // Default: replay under test runners only; live everywhere else.
-    return process.env.VITEST || process.env.NODE_ENV === "test"
-      ? "replay"
-      : "live";
-  }
-  throw new Error(`Invalid LLM_MODE "${m}" (expected "live" or "replay")`);
-}
+export type { LlmMode };
 
-export function fixtureDir(): string {
-  return (
-    process.env.LLM_FIXTURE_DIR ??
-    path.resolve(process.cwd(), "test/fixtures/llm")
-  );
-}
+export const llmMode = (): LlmMode => config.llmMode();
+
+export const fixtureDir = (): string => config.fixtureDir();
 
 export function fixtureHash(key: FixtureKey): string {
   const { system, input, model } = key;
@@ -77,7 +62,7 @@ export async function withReplay<T>(
     return { data: parse(fx.data), usage: fx.usage };
   }
   const result = await live();
-  if (process.env.LLM_RECORD === "1") {
+  if (config.record()) {
     writeFixture({ key, data: result.data, usage: result.usage });
   }
   return result;

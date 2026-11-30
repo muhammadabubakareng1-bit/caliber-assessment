@@ -1,9 +1,8 @@
+import { config } from "@/lib/config";
 import { streamText, type LanguageModel } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db/client";
-import { documents, jobSummaries, matches, requirements } from "@/db/schema";
+import { getJobMatchContext } from "@/lib/db/repositories/matches";
 import { generateStructured, computeCost } from "@/lib/llm/client";
 import { getTraceContext, traceFromContext } from "@/lib/obs/trace";
 import { UNTRUSTED_NOTE, wrapDocument } from "@/lib/extract/spans";
@@ -40,8 +39,7 @@ export const UNSUPPORTED_MESSAGE =
 
 const TOP_K = 6;
 
-export const chatModel = () =>
-  process.env.CHAT_MODEL || process.env.MATCH_MODEL || "openai/gpt-4o-mini";
+export const chatModel = () => config.chatModel;
 
 export const classifySchema = z.object({
   inScope: z.boolean(),
@@ -75,26 +73,9 @@ export async function buildContext(
 
   let matchBlock = "(no job selected)";
   if (jobId) {
-    const [job] = await db
-      .select({ s: documents.sessionId, kind: documents.kind })
-      .from(documents)
-      .where(eq(documents.id, jobId));
-    const owned = job?.s === sessionId && job.kind === "job";
-    if (owned) {
-      const rows = await db
-        .select({
-          reqText: requirements.text,
-          category: requirements.category,
-          verdict: matches.verdict,
-          rationale: matches.rationale,
-        })
-        .from(matches)
-        .innerJoin(requirements, eq(requirements.id, matches.requirementId))
-        .where(eq(matches.jobDocumentId, jobId));
-      const [sum] = await db
-        .select()
-        .from(jobSummaries)
-        .where(inArray(jobSummaries.jobDocumentId, [jobId]));
+    const ctx = await getJobMatchContext(sessionId, jobId);
+    if (ctx) {
+      const { rows, summary: sum } = ctx;
       const lines = rows
         .map((r) => `- [${r.category}] ${r.reqText} => ${r.verdict}: ${r.rationale}`)
         .sort();
@@ -161,7 +142,7 @@ export async function answer(
 
   let model = deps.streamModel;
   if (!model) {
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = config.openrouterApiKey;
     if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
     model = createOpenRouter({ apiKey }).chat(chatModel());
   }

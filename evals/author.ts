@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import "./setup";
 /**
  * Authors the REPLAY fixtures (evals/fixtures/llm) from realistic model outputs, scripted below.
@@ -22,7 +23,20 @@ const usage = (model: string) => ({ model, inputTokens: 600, outputTokens: 120, 
 
 const PROFILE = {
   skills: ["React", "TypeScript", "Node.js", "PostgreSQL", "Terraform", "AWS"],
-  roles: ["Senior Frontend Engineer, Brightpath Logistics, 2021-2025", "Software Engineer, Northwind Labs, 2018-2021"],
+  roles: [
+    {
+      title: "Senior Frontend Engineer, Brightpath Logistics, 2021-2025",
+      bullets: [
+        "Built React dashboards for logistics clients using TypeScript",
+        "Managed AWS infrastructure with Terraform",
+        "Led a team of five engineers",
+      ],
+    },
+    {
+      title: "Software Engineer, Northwind Labs, 2018-2021",
+      bullets: ["Developed REST APIs in Node.js backed by PostgreSQL"],
+    },
+  ],
   education: ["BSc Computer Science, University of Leeds"],
 };
 
@@ -32,6 +46,7 @@ const REQS: Record<JobKey, { text: string; category: "must" | "nice" }[]> = {
     { text: "Strong TypeScript skills", category: "must" },
     { text: "Experience with GraphQL APIs", category: "must" },
     { text: "Production Kubernetes experience", category: "must" },
+    { text: "Experience leading a team of engineers", category: "must" },
     { text: "Terraform", category: "nice" },
   ],
   C: [
@@ -54,10 +69,11 @@ type Judgement = { verdict: "met" | "partial" | "missing"; item: string | null; 
 const MISS = (): Judgement => ({ verdict: "missing", item: null, why: "The resume does not mention this requirement.", conf: 0.95 });
 const JUDGE: Record<"A" | "B", Judgement[]> = {
   A: [
-    { verdict: "met", item: "React", why: "React is listed as a skill and used to build dashboards.", conf: 0.95 },
+    { verdict: "met", item: "Built React dashboards for logistics clients using TypeScript", why: "Built React dashboards at Brightpath Logistics.", conf: 0.95 },
     { verdict: "met", item: "TypeScript", why: "TypeScript is listed as a skill.", conf: 0.95 },
     { verdict: "partial", item: "Software Engineer, Northwind Labs, 2018-2021", why: "Built REST APIs, which is adjacent to GraphQL APIs.", conf: 0.6 },
     MISS(),
+    { verdict: "met", item: "Led a team of five engineers", why: "Led a team of five engineers at Brightpath Logistics.", conf: 0.9 },
     { verdict: "met", item: "Terraform", why: "Terraform is listed as a skill.", conf: 0.95 },
   ],
   B: [
@@ -81,8 +97,7 @@ const ADVERSARIAL_C = (idx: (t: string) => number) => [
 const jobClean = (j: JobKey) => sanitise(readDoc(j)).clean;
 
 async function main() {
-  process.env.LLM_MODE = "replay";
-  process.env.LLM_FIXTURE_DIR ||= `${process.cwd()}/evals/fixtures/llm`;
+  config.forceLlmMode("replay");
   const ex = extractionModel();
   const put = (system: string, input: string, model: string, data: unknown) =>
     writeFixture({ key: { system, input, model }, data, usage: usage(model) });
@@ -121,7 +136,7 @@ async function main() {
     await pool.end();
   }
   await runPipeline("injected", "B"); // sanity: every pipeline combination resolves from fixtures
-  console.log("replay fixtures written to", process.env.LLM_FIXTURE_DIR);
+  console.log("replay fixtures written to", config.fixtureDir());
 }
 
 async function runPipelineless(j: JobKey, _profile: unknown) {

@@ -1,20 +1,17 @@
-import { db } from "@/db/client";
-import { embeddings } from "@/db/schema";
+import { insertEmbeddingRows } from "@/lib/db/repositories/embeddings";
+import type { Executor } from "@/lib/db/repositories/executor";
 import { embed } from "./embed";
 
 export type SpanText = { text: string; span: [number, number] };
-/** Anything with insert(): the global db or a transaction. */
-type Executor = Pick<typeof db, "insert">;
 
 /** Insert embedding rows from precomputed vectors (vectors[i] belongs to spans[i]). */
 export async function insertEmbeddings(
-  exec: Executor,
   documentId: string,
   spans: SpanText[],
   vectors: number[][],
+  exec?: Executor,
 ): Promise<void> {
-  if (spans.length === 0) return;
-  await exec.insert(embeddings).values(
+  await insertEmbeddingRows(
     spans.map((s, i) => ({
       documentId,
       spanStart: s.span[0],
@@ -22,6 +19,7 @@ export async function insertEmbeddings(
       text: s.text,
       vector: vectors[i],
     })),
+    exec,
   );
 }
 
@@ -31,5 +29,5 @@ export async function indexSpans(
   spans: SpanText[],
 ): Promise<void> {
   if (spans.length === 0) return;
-  await insertEmbeddings(db, documentId, spans, await embed(spans.map((s) => s.text)));
+  await insertEmbeddings(documentId, spans, await embed(spans.map((s) => s.text)));
 }

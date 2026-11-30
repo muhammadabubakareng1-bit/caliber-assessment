@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import path from "node:path";
+import { classifyUpload } from "./accept";
 
 // pdfjs is loaded lazily (inside pdfText) so nothing from it is evaluated at
 // module load, e.g. during Next's page-data collection.
@@ -185,15 +186,16 @@ async function pdfText(buf: Buffer): Promise<string> {
   return pages.join("\n\n");
 }
 
-export async function parseDocument(buf: Buffer, mime: string): Promise<ParseResult> {
+export async function parseDocument(buf: Buffer, mime: string, name?: string): Promise<ParseResult> {
+  const kind = classifyUpload({ name, mime });
   let text: string;
-  if (mime === "application/pdf") {
+  if (kind === "pdf") {
     try {
       text = await pdfText(buf);
     } catch {
       return { error: "unreadable" };
     }
-  } else if (mime.startsWith("text/")) {
+  } else if (kind === "text") {
     text = buf.toString("utf8");
   } else {
     return { error: "unreadable" };

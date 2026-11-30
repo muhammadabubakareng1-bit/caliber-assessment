@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { z } from "zod";
 import { generateStructured } from "@/lib/llm/client";
 import { UNTRUSTED_NOTE, wrapDocument } from "@/lib/extract/spans";
@@ -9,8 +10,7 @@ export type InterviewQuestion = { question: string; targetsRequirementId: string
 const MAX_WEAK = 8;
 const MAX_QUESTIONS = 8;
 
-export const interviewModel = () =>
-  process.env.INTERVIEW_MODEL || process.env.MATCH_MODEL || "openai/gpt-4o-mini";
+export const interviewModel = () => config.interviewModel;
 
 export const questionsSchema = z.object({
   questions: z.array(z.object({ requirement: z.number(), question: z.string(), why: z.string() })),

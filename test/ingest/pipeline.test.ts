@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
-import { db, createSession, pool } from "@/db/client";
+import { db, pool } from "@/db/client";
+import { createSession } from "@/lib/db/repositories/sessions";
 import {
   documents, embeddings, jobSummaries, matches, profiles, requirements, sessions,
 } from "@/db/schema";
@@ -21,6 +22,7 @@ import { MAX_JOBS, runIngest, type IngestEvent } from "@/lib/ingest/pipeline";
 const resumeText = `Jane Doe
 Skills: TypeScript, PostgreSQL
 Senior Engineer, Acme 2019-2023
+Led a team of five engineers
 BSc Computer Science, State University`;
 const jobText = `Required: 5+ years of TypeScript
 Required: experience with Kubernetes
@@ -51,7 +53,7 @@ beforeAll(async () => {
     key: { system: PROFILE_SYSTEM, input: wrapDocument(rc), model: extractionModel() },
     data: {
       skills: ["TypeScript", "PostgreSQL"],
-      roles: ["Senior Engineer, Acme 2019-2023"],
+      roles: [{ title: "Senior Engineer, Acme 2019-2023", bullets: ["Led a team of five engineers"] }],
       education: ["BSc Computer Science, State University"],
     },
     usage: usage(extractionModel()),
@@ -124,7 +126,8 @@ describe("runIngest", () => {
     const [sum] = await db.select().from(jobSummaries).where(eq(jobSummaries.jobDocumentId, job.id));
     expect(sum).toMatchObject({ metCount: 2, missingCount: 1, band: "moderate" });
     const emb = await db.select().from(embeddings).where(inArray(embeddings.documentId, [resume.id, job.id]));
-    expect(emb.length).toBe(4 + 3);
+    expect(emb.length).toBe(5 + 3); // skills 2 + title 1 + bullet 1 + education 1, plus 3 requirements
+    expect(emb.map((e) => e.text)).toContain("Led a team of five engineers");
 
     // re-ingest replaces rather than duplicates
     await collect(runIngest(sid, { resume: file("r.txt", resumeText), jobs: [file("j.txt", jobText)] }));
@@ -172,7 +175,7 @@ describe("runIngest", () => {
     const sums = await db.select().from(jobSummaries).where(inArray(jobSummaries.jobDocumentId, ids));
     expect(sums).toHaveLength(1);
     const emb = await db.select().from(embeddings).where(inArray(embeddings.documentId, ids));
-    expect(emb).toHaveLength(7);
+    expect(emb).toHaveLength(8);
     expect(emb.map((e) => e.text)).not.toContain("fluent Klingon");
   }, 180_000);
 

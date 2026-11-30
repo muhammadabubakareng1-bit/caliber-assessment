@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { db, createSession, pool } from "@/db/client";
+import { db, pool } from "@/db/client";
+import { createSession } from "@/lib/db/repositories/sessions";
 import { sessions, traces } from "@/db/schema";
 import { generateStructured } from "@/lib/llm/client";
 import { writeFixture } from "@/lib/llm/replay";

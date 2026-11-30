@@ -1,15 +1,9 @@
 import { NextResponse } from "next/server";
-import { pool } from "@/db/client";
+import { ping } from "@/lib/db/repositories/health";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  let db = false;
-  try {
-    await pool.query("SELECT 1");
-    db = true;
-  } catch {
-    db = false;
-  }
+  const db = await ping();
   return NextResponse.json({ ok: true, db });
 }

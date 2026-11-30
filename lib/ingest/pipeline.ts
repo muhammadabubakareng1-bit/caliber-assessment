@@ -1,9 +1,11 @@
+import { config } from "@/lib/config";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import {
-  documents, jobSummaries, matches, profiles, requirements,
-} from "@/db/schema";
+import { withTransaction } from "@/lib/db/repositories/executor";
+import { deleteSessionDocuments, insertDocument } from "@/lib/db/repositories/documents";
+import { insertProfile } from "@/lib/db/repositories/profiles";
+import { insertRequirements } from "@/lib/db/repositories/requirements";
+import { insertMatches } from "@/lib/db/repositories/matches";
+import { insertJobSummary } from "@/lib/db/repositories/jobSummaries";
 import { parseDocument } from "./parse";
 import { sanitise } from "./sanitise";
 import { extractProfile } from "@/lib/extract/profile";
@@ -26,8 +28,8 @@ export type IngestFile = { name: string; mime: string; buffer: Buffer };
 export type IngestFiles = { resume: IngestFile; jobs: IngestFile[] };
 
 /** Documented caps (bound LLM cost and memory). */
-export const MAX_JOBS = 10;
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_JOBS = config.maxJobs;
+export const MAX_FILE_BYTES = config.maxFileBytes;
 
 const fatal = (error: string): IngestEvent => ({ stage: "error", error, fatal: true });
 
@@ -56,7 +58,7 @@ export async function* runIngest(
 
   // ---- resume: validate fully before touching existing data ----
   yield { stage: "parse", progress: 0 };
-  const parsedResume = await parseDocument(resume.buffer, resume.mime).catch(() => ({ error: "unreadable" as const }));
+  const parsedResume = await parseDocument(resume.buffer, resume.mime, resume.name).catch(() => ({ error: "unreadable" as const }));
   if ("error" in parsedResume) return yield fatal(`Resume ${resume.name} is unreadable.`);
   const { clean: resumeClean } = sanitise(parsedResume.text);
   yield { stage: "extract-profile", progress: pct() };
@@ -74,17 +76,14 @@ export async function* runIngest(
   try {
     // Embed BEFORE the transaction so a slow model load never holds a connection/lock.
     const resumeVectors = await embed(resumeSpans.map((x) => x.text));
-    await db.transaction(async (tx) => {
-      await tx.delete(documents).where(eq(documents.sessionId, sessionId));
-      const [doc] = await tx
-        .insert(documents)
-        .values({
-          sessionId, kind: "resume", filename: resume.name,
-          rawText: parsedResume.text, sanitisedText: resumeClean,
-        })
-        .returning({ id: documents.id });
-      await tx.insert(profiles).values({ documentId: doc.id, dataJsonb: profile });
-      await insertEmbeddings(tx, doc.id, resumeSpans, resumeVectors);
+    await withTransaction(async (tx) => {
+      await deleteSessionDocuments(sessionId, tx);
+      const docId = await insertDocument({
+        sessionId, kind: "resume", filename: resume.name,
+        rawText: parsedResume.text, sanitisedText: resumeClean,
+      }, tx);
+      await insertProfile(docId, profile, tx);
+      await insertEmbeddings(docId, resumeSpans, resumeVectors, tx);
     });
   } catch (e) {
     return yield fatal(`Saving the resume failed: ${errMsg(e)}`);
@@ -101,7 +100,7 @@ export async function* runIngest(
         continue;
       }
       yield { stage: "parse", progress: pct() };
-      const parsed = await parseDocument(job.buffer, job.mime);
+      const parsed = await parseDocument(job.buffer, job.mime, job.name);
       if ("error" in parsed) {
         done++;
         yield { stage: "error", error: `Job ${job.name} is unreadable; skipped.`, progress: pct() };
@@ -135,22 +134,21 @@ export async function* runIngest(
       yield { stage: "embed", jobId, progress: pct() };
       const jobSpans: SpanText[] = reqs.map((r) => ({ text: r.text, span: r.sourceSpan }));
       const jobVectors = jobSpans.length ? await embed(jobSpans.map((x) => x.text)) : [];
-      await db.transaction(async (tx) => {
-        await tx.insert(documents).values({
+      await withTransaction(async (tx) => {
+        await insertDocument({
           id: jobId, sessionId, kind: "job", filename: job.name,
           rawText: parsed.text, sanitisedText: clean,
-        });
-        if (reqs.length > 0) {
-          await tx.insert(requirements).values(
-            reqs.map((r, i) => ({
-              id: reqIds[i], jobDocumentId: jobId, text: r.text, category: r.category,
-              sourceSpan: { start: r.sourceSpan[0], end: r.sourceSpan[1] },
-            })),
-          );
-        }
-        if (matchRows.length > 0) await tx.insert(matches).values(matchRows);
-        await tx.insert(jobSummaries).values({ jobDocumentId: jobId, ...summarise(ms) });
-        await insertEmbeddings(tx, jobId, jobSpans, jobVectors);
+        }, tx);
+        await insertRequirements(
+          reqs.map((r, i) => ({
+            id: reqIds[i], jobDocumentId: jobId, text: r.text, category: r.category,
+            sourceSpan: { start: r.sourceSpan[0], end: r.sourceSpan[1] },
+          })),
+          tx,
+        );
+        await insertMatches(matchRows, tx);
+        await insertJobSummary({ jobDocumentId: jobId, ...summarise(ms) }, tx);
+        await insertEmbeddings(jobId, jobSpans, jobVectors, tx);
       });
       done++;
       yield { stage: "job-done", jobId, progress: pct() };

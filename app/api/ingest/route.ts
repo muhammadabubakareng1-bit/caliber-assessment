@@ -1,7 +1,5 @@
 import { cookies } from "next/headers";
-import { createSession, db } from "@/db/client";
-import { sessions } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { createSession, sessionExists } from "@/lib/db/repositories/sessions";
 import { withTraceContext } from "@/lib/obs/trace";
 import { runIngest, type IngestFile } from "@/lib/ingest/pipeline";
 
@@ -19,8 +17,7 @@ async function resolveSession(): Promise<{ id: string; created: boolean }> {
   const jar = await cookies();
   const existing = jar.get("session_id")?.value;
   if (existing && UUID.test(existing)) {
-    const [row] = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.id, existing));
-    if (row) return { id: row.id, created: false };
+    if (await sessionExists(existing)) return { id: existing, created: false };
   }
   return { id: await createSession(), created: true };
 }

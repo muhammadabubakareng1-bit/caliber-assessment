@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { generateText, NoObjectGeneratedError, Output, type LanguageModel } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { ZodType } from "zod";
@@ -25,29 +26,10 @@ export type StructuredArgs<T> = {
  *   LLM_PRICES_JSON='{"vendor/model":{"input":1,"output":4}}'
  * Unknown model => costUsd 0 (a warning is logged once per model).
  */
-export const DEFAULT_PRICES: Record<string, { input: number; output: number }> =
-  {
-    "openai/gpt-4o": { input: 2.5, output: 10 },
-    "openai/gpt-4o-mini": { input: 0.15, output: 0.6 },
-    "google/gemini-2.5-flash": { input: 0.3, output: 2.5 },
-  };
 
 const warned = new Set<string>();
 
-// Parsed once at module load; malformed override falls back to defaults.
-const PRICES: Record<string, { input: number; output: number }> = (() => {
-  try {
-    return {
-      ...DEFAULT_PRICES,
-      ...(process.env.LLM_PRICES_JSON
-        ? JSON.parse(process.env.LLM_PRICES_JSON)
-        : {}),
-    };
-  } catch (e) {
-    console.warn(`[llm] invalid LLM_PRICES_JSON, using defaults: ${e}`);
-    return { ...DEFAULT_PRICES };
-  }
-})();
+const PRICES = config.prices;
 
 export function computeCost(
   model: string,
@@ -123,7 +105,7 @@ export async function generateStructured<T>(
   const res = await withReplay<T>(
     { system, input, model },
     async () => {
-      const apiKey = process.env.OPENROUTER_API_KEY;
+      const apiKey = config.openrouterApiKey;
       if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
       const openrouter = createOpenRouter({ apiKey });
       return generateStructuredWithModel(openrouter.chat(model), args);
