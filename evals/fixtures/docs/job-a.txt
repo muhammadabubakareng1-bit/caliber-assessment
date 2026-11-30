@@ -5,6 +5,7 @@ Must have:
 - Strong TypeScript skills
 - Experience with GraphQL APIs
 - Production Kubernetes experience
+- Experience leading a team of engineers
 
 Nice to have:
 - Terraform

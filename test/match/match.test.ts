@@ -31,7 +31,13 @@ const profile: Profile = {
     { text: "TypeScript", sourceSpan: [20, 30] },
     { text: "SQL", sourceSpan: [32, 35] },
   ],
-  roles: [{ text: "Senior Engineer, Acme", sourceSpan: [40, 61] }],
+  roles: [
+    {
+      title: "Senior Engineer, Acme",
+      titleSpan: [40, 61],
+      bullets: [{ text: "Led a team of five engineers", sourceSpan: [62, 90] }],
+    },
+  ],
   education: [],
 };
 const reqs: Requirement[] = [
@@ -48,6 +54,16 @@ describe("matchRequirements", () => {
     expect(m.requirementId).toBe("req-0");
     expect(m.evidenceProfileSpan).toEqual([20, 30]);
     expect(m.evidenceRequirementSpan).toEqual([10, 20]);
+  });
+
+  test("experience-type requirement → met with the BULLET's span as evidence", async () => {
+    const exp: Requirement = { text: "Experience leading a team", category: "must", sourceSpan: [0, 25] };
+    const input = buildMatchInput(profile, [exp]);
+    expect(input).toContain("3. Led a team of five engineers"); // skills 0-1, title 2, bullet 3
+    fx(profile, [exp], [{ requirement: 0, verdict: "met", confidence: 0.9, rationale: "Led a team of five.", evidenceItem: 3 }]);
+    const [m] = await matchRequirements(profile, [exp]);
+    expect(m.verdict).toBe("met");
+    expect(m.evidenceProfileSpan).toEqual([62, 90]);
   });
 
   test("unsupported requirement → missing with null evidence and no invented skill", async () => {
@@ -90,7 +106,7 @@ describe("matchRequirements", () => {
 
   test("negative or out-of-range evidence index downgrades to missing", async () => {
     const r = [reqs[0]];
-    for (const evidenceItem of [-1, 3]) {
+    for (const evidenceItem of [-1, 4]) {
       fx(profile, r, [{ requirement: 0, verdict: "met", confidence: 0.9, rationale: "x", evidenceItem }]);
       const [m] = await matchRequirements(profile, r);
       expect(m).toMatchObject({ verdict: "missing", evidenceProfileSpan: null });

@@ -6,8 +6,11 @@ export type Span = [number, number];
 /** An extracted item: `text` is a verbatim substring; cleanText.slice(...sourceSpan) === text. */
 export type Item = { text: string; sourceSpan: Span };
 
-/** A role: `text` is the verbatim role/title line (e.g. "Senior Engineer, Acme 2019-2023"). */
-export type Role = Item;
+/**
+ * A role: `title` is the verbatim role/title line (e.g. "Senior Engineer, Acme 2019-2023"),
+ * located at `titleSpan`; `bullets` are the verbatim experience lines under it, each with its own span.
+ */
+export type Role = { title: string; titleSpan: Span; bullets: Item[] };
 
 export type Profile = { skills: Item[]; roles: Role[]; education: Item[] };
 
@@ -20,7 +23,7 @@ export type Requirement = {
 /** What the model returns: verbatim strings only. Offsets are computed in code. */
 export const profileModelSchema = z.object({
   skills: z.array(z.string()),
-  roles: z.array(z.string()),
+  roles: z.array(z.object({ title: z.string(), bullets: z.array(z.string()) })),
   education: z.array(z.string()),
 });
 export type ProfileModelOutput = z.infer<typeof profileModelSchema>;
